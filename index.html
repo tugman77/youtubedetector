@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Insight Analyzer Ver 3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #111118;
+    --bg-card: #16161f;
+    --bg-card-hover: #1c1c28;
+    --border: #2a2a3a;
+    --border-bright: #3a3a55;
+    --accent: #e8c547;
+    --accent-dim: rgba(232,197,71,0.15);
+    --accent-glow: rgba(232,197,71,0.4);
+    --red: #ff4757;
+    --red-dim: rgba(255,71,87,0.15);
+    --green: #2ed573;
+    --blue: #70a1ff;
+    --purple: #a29bfe;
+    --text-primary: #f0f0f8;
+    --text-secondary: #8888aa;
+    --text-dim: #55556a;
+    --flame: linear-gradient(135deg, #ff6b35, #ff4757, #ff0066);
+    --gold: linear-gradient(135deg, #f7971e, #ffd200, #e8c547);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-family: 'Noto Sans KR', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID NOISE BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(232,197,71,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,197,71,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 40px 40px 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .logo-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .logo-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .logo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 5vw, 60px);
+    line-height: 0.9;
+    letter-spacing: 2px;
+    background: var(--gold);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .stat-pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stat-pill .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* MAIN LAYOUT */
+  main {
+    position: relative;
+    z-index: 10;
+    padding: 30px 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* CONTROL PANEL */
+  .control-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .panel-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+
+  .api-row {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .input-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  input, select {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  select option {
+    background: var(--bg-secondary);
+  }
+
+  .search-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto auto auto;
+    gap: 12px;
+    align-items: end;
+  }
+
+  .filter-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0f;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #f0d060;
+    box-shadow: 0 0 20px var(--accent-glow);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .btn-danger {
+    background: var(--red-dim);
+    color: var(--red);
+    border: 1px solid rgba(255,71,87,0.3);
+  }
+
+  .btn-danger:hover {
+    background: rgba(255,71,87,0.25);
+    box-shadow: 0 0 15px rgba(255,71,87,0.3);
+  }
+
+  .btn-ai {
+    background: linear-gradient(135deg, rgba(162,155,254,0.2), rgba(112,161,255,0.2));
+    color: var(--purple);
+    border: 1px solid rgba(162,155,254,0.3);
+    padding: 6px 12px;
+    font-size: 10px;
+  }
+
+  .btn-ai:hover {
+    background: linear-gradient(135deg, rgba(162,155,254,0.35), rgba(112,161,255,0.35));
+    box-shadow: 0 0 15px rgba(162,155,254,0.3);
+  }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .progress-bar-wrap.active { display: flex; }
+
+  .progress-track {
+    background: var(--bg-secondary);
+    border-radius: 100px;
+    height: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 100px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .progress-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  /* RESULTS HEADER */
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .results-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+
+  .results-count span {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .sort-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .sort-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .sort-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    color: var(--text-secondary);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .sort-btn:hover, .sort-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* GRID */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+  }
+
+  /* CARD */
+  .video-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: all 0.25s;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    cursor: default;
+  }
+
+  .video-card:hover {
+    border-color: var(--border-bright);
+    background: var(--bg-card-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  .card-rank {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    z-index: 2;
+  }
+
+  .flame-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--flame);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: white;
+    z-index: 2;
+    box-shadow: 0 4px 15px rgba(255,71,87,0.5);
+    animation: flamePulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes flamePulse {
+    0%, 100% { box-shadow: 0 4px 15px rgba(255,71,87,0.5); }
+    50% { box-shadow: 0 4px 25px rgba(255,71,87,0.8), 0 0 40px rgba(255,107,53,0.3); }
+  }
+
+  .card-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+    background: #0d0d15;
+  }
+
+  .card-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+  }
+
+  .video-card:hover .card-thumb img {
+    transform: scale(1.04);
+  }
+
+  .card-thumb-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 50%, rgba(10,10,15,0.8) 100%);
+  }
+
+  .card-duration {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(10,10,15,0.9);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-primary);
+  }
+
+  .card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+  }
+
+  .card-title {
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.5;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-channel {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* METRICS GRID */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .metric-box {
+    background: var(--bg-secondary);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .metric-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .metric-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+  }
+
+  .metric-value.highlight { color: var(--accent); }
+  .metric-value.flame { background: var(--flame); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+  /* VIRAL SCORE BAR */
+  .viral-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .viral-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .viral-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .viral-score-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    color: var(--accent);
+  }
+
+  .viral-score-num.on-fire {
+    background: var(--flame);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .viral-track {
+    height: 3px;
+    background: var(--bg-secondary);
+    border-radius: 100px;
+    overflow: hidden;
+  }
+
+  .viral-fill {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.6s ease;
+    background: var(--accent);
+  }
+
+  .viral-fill.on-fire {
+    background: var(--flame);
+    box-shadow: 0 0 8px rgba(255,71,87,0.6);
+  }
+
+  /* CARD FOOTER */
+  .card-footer {
+    padding: 10px 16px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .published-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .btn-open {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 10px;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-open:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--bg-card);
+    border: 1px solid var(--accent);
+    border-radius: 100px;
+    padding: 12px 24px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    z-index: 1000;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ERROR / EMPTY STATES */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-dim);
+  }
+
+  .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .empty-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+
+  .error-box {
+    background: var(--red-dim);
+    border: 1px solid rgba(255,71,87,0.4);
+    border-radius: 10px;
+    padding: 16px 20px;
+    color: var(--red);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-primary); }
+  ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* LOADING SPINNER */
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(10,10,15,0.3);
+    border-top-color: #0a0a0f;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 4px 0;
+  }
+
+  /* API KEY SAVE ROW */
+  .api-save-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .api-saved-badge {
+    background: rgba(46,213,115,0.1);
+    border: 1px solid rgba(46,213,115,0.3);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--green);
+    display: none;
+  }
+
+  @media (max-width: 768px) {
+    header { padding: 20px 20px 0; }
+    main { padding: 20px; }
+    .search-row { grid-template-columns: 1fr; }
+    .results-grid { grid-template-columns: 1fr; }
+    .sort-controls { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-eyebrow">◈ NATIVE INTELLIGENCE SYSTEM</div>
+    <div class="logo-title">YouTube Insight</div>
+    <div class="logo-sub">ANALYZER VER 3.0 — DEEP SEARCH ENABLED</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat-pill"><span class="dot"></span> LIVE DATA</div>
+    <div class="stat-pill" id="apiStatus">API: NOT CONFIGURED</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- CONTROL PANEL -->
+  <div class="control-panel">
+    <div class="panel-title">◈ CONFIGURATION & SEARCH</div>
+
+    <!-- API KEY ROW -->
+    <div>
+      <div class="api-row">
+        <div class="input-group" style="max-width:480px">
+          <div class="input-label">YouTube Data API v3 Key</div>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy..." autocomplete="off">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+          <button class="btn btn-ghost" onclick="saveApiKey()">저장</button>
+        </div>
+        <div class="api-saved-badge" id="apiSavedBadge">✓ KEY SAVED</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SEARCH KEYWORD -->
+    <div class="search-row">
+      <div class="input-group">
+        <div class="input-label">검색 키워드</div>
+        <input type="text" id="queryInput" placeholder="예: 재테크, 부업, 다이어트 ..." onkeydown="if(event.key==='Enter')startSearch()">
+      </div>
+      <div class="input-group">
+        <div class="input-label">결과 개수</div>
+        <select id="maxResultsInput">
+          <option value="50">50개</option>
+          <option value="100">100개</option>
+          <option value="150">150개</option>
+          <option value="200" selected>200개 (MAX)</option>
+        </select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+        <button class="btn btn-primary" id="searchBtn" onclick="startSearch()">
+          <span id="searchBtnText">🔍 DEEP SEARCH</span>
+        </button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+        <button class="btn btn-danger" onclick="clearResults()">초기화</button>
+      </div>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filter-row">
+      <div class="input-group">
+        <div class="input-label">정렬 기준 (API)</div>
+        <select id="orderInput">
+          <option value="relevance">관련성 순</option>
+          <option value="viewCount" selected>조회수 순</option>
+          <option value="date">최신순</option>
+          <option value="rating">평점 순</option>
+          <option value="videoCount">동영상 수</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">영상 길이</div>
+        <select id="durationInput">
+          <option value="">전체</option>
+          <option value="short">쇼츠 (4분 미만)</option>
+          <option value="medium">미디엄 (4~20분)</option>
+          <option value="long">롱폼 (20분 이상)</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">업로드 기간</div>
+        <select id="publishedAfterInput">
+          <option value="">전체 기간</option>
+          <option value="day">최근 24시간</option>
+          <option value="week">최근 1주일</option>
+          <option value="month">최근 1개월</option>
+          <option value="3months" selected>최근 3개월</option>
+          <option value="6months">최근 6개월</option>
+          <option value="year">최근 1년</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">지역 코드</div>
+        <select id="regionInput">
+          <option value="KR" selected>🇰🇷 한국 (KR)</option>
+          <option value="US">🇺🇸 미국 (US)</option>
+          <option value="JP">🇯🇵 일본 (JP)</option>
+          <option value="">전체</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">언어 필터</div>
+        <select id="langInput">
+          <option value="ko" selected>한국어</option>
+          <option value="en">영어</option>
+          <option value="ja">일본어</option>
+          <option value="">전체</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div class="progress-bar-wrap" id="progressWrap">
+      <div class="progress-text" id="progressText">수집 중... 0 / 0</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ERROR BOX -->
+  <div class="error-box" id="errorBox" style="display:none"></div>
+
+  <!-- RESULTS SECTION -->
+  <div id="resultsSection" style="display:none">
+    <div class="results-header">
+      <div>
+        <div class="results-count" id="resultsCount">0 <span>VIDEOS FOUND</span></div>
+      </div>
+      <div class="sort-controls">
+        <div class="sort-label">정렬:</div>
+        <button class="sort-btn active" onclick="sortResults('views',this)">📊 조회수</button>
+        <button class="sort-btn" onclick="sortResults('subs',this)">👥 구독자</button>
+        <button class="sort-btn" onclick="sortResults('viral',this)">🔥 떡상지수</button>
+        <button class="sort-btn" onclick="sortResults('date',this)">📅 날짜</button>
+      </div>
+    </div>
+    <div class="results-grid" id="resultsGrid"></div>
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div id="emptyState" class="empty-state">
+    <span class="empty-icon">📡</span>
+    <div class="empty-text">API KEY 입력 후 키워드를 검색하면<br>최대 200개 영상의 딥 인사이트를 분석합니다</div>
+  </div>
+
+</main>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+let allVideos = [];
+let currentSort = 'views';
+let apiKey = localStorage.getItem('yt_api_key') || '';
+
+// ==================== INIT ====================
+window.onload = () => {
+  if (apiKey) {
+    document.getElementById('apiKeyInput').value = apiKey;
+    updateApiStatus(true);
+    document.getElementById('apiSavedBadge').style.display = 'flex';
+  }
+};
+
+function saveApiKey() {
+  apiKey = document.getElementById('apiKeyInput').value.trim();
+  if (!apiKey) { showToast('❌ API KEY를 입력해주세요'); return; }
+  localStorage.setItem('yt_api_key', apiKey);
+  updateApiStatus(true);
+  document.getElementById('apiSavedBadge').style.display = 'flex';
+  showToast('✓ API KEY 저장 완료');
+}
+
+function updateApiStatus(ok) {
+  const el = document.getElementById('apiStatus');
+  el.textContent = ok ? 'API: ACTIVE' : 'API: NOT CONFIGURED';
+  el.style.color = ok ? 'var(--green)' : 'var(--text-secondary)';
+}
+
+// ==================== PUBLISHED AFTER HELPER ====================
+function getPublishedAfterISO(val) {
+  if (!val) return null;
+  const now = new Date();
+  const map = { day: 1, week: 7, month: 30, '3months': 90, '6months': 180, year: 365 };
+  const days = map[val];
+  if (!days) return null;
+  now.setDate(now.getDate() - days);
+  return now.toISOString();
+}
+
+// ==================== DEEP SEARCH ====================
+async function startSearch() {
+  apiKey = document.getElementById('apiKeyInput').value.trim() || localStorage.getItem('yt_api_key') || '';
+  if (!apiKey) { showError('YouTube Data API v3 Key를 먼저 입력하고 저장해주세요.'); return; }
+
+  const query = document.getElementById('queryInput').value.trim();
+  if (!query) { showToast('❌ 검색 키워드를 입력해주세요'); return; }
+
+  const maxResults = parseInt(document.getElementById('maxResultsInput').value);
+  const order = document.getElementById('orderInput').value;
+  const duration = document.getElementById('durationInput').value;
+  const publishedAfterVal = document.getElementById('publishedAfterInput').value;
+  const region = document.getElementById('regionInput').value;
+  const lang = document.getElementById('langInput').value;
+  const publishedAfter = getPublishedAfterISO(publishedAfterVal);
+
+  hideError();
+  setSearching(true);
+  allVideos = [];
+
+  const perPage = 50;
+  const pages = Math.ceil(maxResults / perPage);
+  let pageToken = null;
+  let totalFetched = 0;
+  let videoIds = [];
+
+  updateProgress(0, maxResults, '검색 ID 수집 중...');
+
+  // STEP 1: Collect video IDs via Search API (loop)
+  try {
+    for (let p = 0; p < pages; p++) {
+      const params = new URLSearchParams({
+        part: 'id',
+        q: query,
+        type: 'video',
+        maxResults: perPage,
+        order,
+        key: apiKey
+      });
+      if (duration) params.set('videoDuration', duration);
+      if (publishedAfter) params.set('publishedAfter', publishedAfter);
+      if (region) params.set('regionCode', region);
+      if (lang) params.set('relevanceLanguage', lang);
+      if (pageToken) params.set('pageToken', pageToken);
+
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
+      const data = await res.json();
+
+      if (data.error) throw new Error(`[${data.error.code}] ${data.error.message}`);
+
+      const ids = (data.items || []).map(i => i.id.videoId).filter(Boolean);
+      videoIds.push(...ids);
+      totalFetched += ids.length;
+
+      updateProgress(totalFetched, maxResults, `검색 ID 수집: ${totalFetched}개`);
+
+      pageToken = data.nextPageToken;
+      if (!pageToken || totalFetched >= maxResults) break;
+      await sleep(120);
+    }
+  } catch (e) {
+    setSearching(false);
+    showError('Search API 오류: ' + e.message);
+    return;
+  }
+
+  if (videoIds.length === 0) {
+    setSearching(false);
+    showError('검색 결과가 없습니다. 키워드 또는 필터를 변경해보세요.');
+    return;
+  }
+
+  // STEP 2: Get video details in batches of 50
+  updateProgress(0, videoIds.length, '영상 상세 정보 수집 중...');
+  let videoDetails = [];
+  const batches = chunk(videoIds, 50);
+
+  for (let i = 0; i < batches.length; i++) {
+    try {
+      const params = new URLSearchParams({
+        part: 'snippet,statistics,contentDetails',
+        id: batches[i].join(','),
+        key: apiKey
+      });
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?${params}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      videoDetails.push(...(data.items || []));
+      updateProgress(videoDetails.length, videoIds.length, `영상 정보: ${videoDetails.length}/${videoIds.length}`);
+      if (i < batches.length - 1) await sleep(100);
+    } catch(e) {
+      // continue collecting remaining batches
+    }
+  }
+
+  // STEP 3: Get channel subscriber counts
+  const channelIds = [...new Set(videoDetails.map(v => v.snippet.channelId))];
+  updateProgress(0, channelIds.length, '채널 구독자 수 수집 중...');
+
+  let channelMap = {};
+  const chBatches = chunk(channelIds, 50);
+  for (let i = 0; i < chBatches.length; i++) {
+    try {
+      const params = new URLSearchParams({
+        part: 'statistics',
+        id: chBatches[i].join(','),
+        key: apiKey
+      });
+      const res = await fetch(`https://www.googleapis.com/youtube/v3/channels?${params}`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      (data.items || []).forEach(ch => {
+        channelMap[ch.id] = parseInt(ch.statistics.subscriberCount || 0);
+      });
+      updateProgress(Object.keys(channelMap).length, channelIds.length, `채널 정보: ${Object.keys(channelMap).length}/${channelIds.length}`);
+      if (i < chBatches.length - 1) await sleep(100);
+    } catch(e) {}
+  }
+
+  // STEP 4: Build final data
+  allVideos = videoDetails.map(v => {
+    const views = parseInt(v.statistics.viewCount || 0);
+    const likes = parseInt(v.statistics.likeCount || 0);
+    const subs = channelMap[v.snippet.channelId] || 0;
+    const viral = subs > 0 ? (views / subs) * 100 : 0;
+    return {
+      id: v.id,
+      title: v.snippet.title,
+      channel: v.snippet.channelTitle,
+      channelId: v.snippet.channelId,
+      thumb: v.snippet.thumbnails?.medium?.url || '',
+      published: v.snippet.publishedAt,
+      views, likes, subs, viral,
+      duration: parseDuration(v.contentDetails.duration)
+    };
+  });
+
+  setSearching(false);
+  renderResults();
+  showToast(`✓ ${allVideos.length}개 영상 분석 완료!`);
+}
+
+// ==================== RENDER ====================
+function renderResults() {
+  const section = document.getElementById('resultsSection');
+  const grid = document.getElementById('resultsGrid');
+  const countEl = document.getElementById('resultsCount');
+  const empty = document.getElementById('emptyState');
+
+  if (!allVideos.length) {
+    section.style.display = 'none';
+    empty.style.display = 'block';
+    return;
+  }
+
+  const sorted = sortVideoArray([...allVideos], currentSort);
+  section.style.display = 'block';
+  empty.style.display = 'none';
+  countEl.innerHTML = `${sorted.length} <span>VIDEOS ANALYZED</span>`;
+
+  // Max viral for bar scaling
+  const maxViral = Math.max(...sorted.map(v => v.viral), 1);
+
+  grid.innerHTML = sorted.map((v, i) => {
+    const isFlame = v.viral >= 10000;
+    const viralPct = Math.min((v.viral / maxViral) * 100, 100);
+    const publishedStr = new Date(v.published).toLocaleDateString('ko-KR', { year:'numeric', month:'short', day:'numeric' });
+    const viralDisplay = v.viral >= 1000
+      ? (v.viral / 1000).toFixed(1) + 'K%'
+      : v.viral.toFixed(1) + '%';
+
+    return `
+      <div class="video-card">
+        <div class="card-rank">#${i+1}</div>
+        ${isFlame ? `<div class="flame-badge">🔥 VIRAL</div>` : ''}
+        <div class="card-thumb">
+          <img src="${v.thumb}" alt="thumb" loading="lazy" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22><rect fill=%22%2316161f%22 width=%22320%22 height=%22180%22/></svg>'">
+          <div class="card-thumb-overlay"></div>
+          ${v.duration ? `<div class="card-duration">${v.duration}</div>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="card-title">${escHtml(v.title)}</div>
+          <div class="card-channel">📺 ${escHtml(v.channel)}</div>
+          <div class="metrics-grid">
+            <div class="metric-box">
+              <div class="metric-label">조회수</div>
+              <div class="metric-value highlight">${fmtNum(v.views)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">구독자</div>
+              <div class="metric-value">${fmtNum(v.subs)}</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">좋아요</div>
+              <div class="metric-value">${fmtNum(v.likes)}</div>
+            </div>
+          </div>
+          <div class="viral-bar-wrap">
+            <div class="viral-bar-header">
+              <div class="viral-label">◈ 떡상 지수 (VIRAL SCORE)</div>
+              <div class="viral-score-num ${isFlame ? 'on-fire' : ''}">${isFlame ? '🔥 ' : ''}${viralDisplay}</div>
+            </div>
+            <div class="viral-track">
+              <div class="viral-fill ${isFlame ? 'on-fire' : ''}" style="width:${viralPct}%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <div class="published-date">📅 ${publishedStr}</div>
+          <div class="card-actions">
+            <button class="btn btn-ai" onclick="copyAiPrompt(${i})">🤖 AI 기획</button>
+            <a class="btn-open" href="https://www.youtube.com/watch?v=${v.id}" target="_blank">▶ 보기</a>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function sortResults(type, btn) {
+  currentSort = type;
+  document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderResults();
+}
+
+function sortVideoArray(arr, type) {
+  switch(type) {
+    case 'views': return arr.sort((a,b) => b.views - a.views);
+    case 'subs': return arr.sort((a,b) => b.subs - a.subs);
+    case 'viral': return arr.sort((a,b) => b.viral - a.viral);
+    case 'date': return arr.sort((a,b) => new Date(b.published) - new Date(a.published));
+    default: return arr;
+  }
+}
+
+// ==================== AI PROMPT COPY ====================
+function copyAiPrompt(idx) {
+  const sorted = sortVideoArray([...allVideos], currentSort);
+  const v = sorted[idx];
+  const viralDisplay = v.viral.toFixed(1);
+  const prompt = `당신은 유튜브 콘텐츠 전략가입니다. 아래 영상 데이터를 분석하고, 이 영상보다 더 높은 성과를 낼 수 있는 새로운 영상 기획안을 만들어주세요.
+
+[분석 대상 영상]
+- 제목: ${v.title}
+- 채널: ${v.channel}
+- 조회수: ${fmtNum(v.views)}
+- 구독자: ${fmtNum(v.subs)}
+- 좋아요: ${fmtNum(v.likes)}
+- 떡상지수: ${viralDisplay}%
+- 업로드일: ${new Date(v.published).toLocaleDateString('ko-KR')}
+- URL: https://www.youtube.com/watch?v=${v.id}
+
+[요청 사항]
+1. 이 영상이 왜 높은 조회수를 기록했는지 심층 분석 (훅, 썸네일 전략, 타이밍, 타겟 심리)
+2. 이 영상의 핵심 성공 요인 3가지를 추출
+3. 더 높은 조회수를 노릴 수 있는 개선된 새 영상 기획안:
+   - 제목 3개 후보 (SEO 최적화 + 클릭 유도)
+   - 썸네일 컨셉 설명
+   - 영상 구조 (오프닝 훅 → 본론 → 클로징)
+   - 예상 타겟 시청자
+4. 이 키워드로 연속 기획 가능한 시리즈 아이디어 2개`;
+
+  navigator.clipboard.writeText(prompt).then(() => {
+    showToast('🤖 AI 기획 프롬프트 복사 완료!');
+  }).catch(() => {
+    // fallback
+    const el = document.createElement('textarea');
+    el.value = prompt;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast('🤖 AI 기획 프롬프트 복사 완료!');
+  });
+}
+
+// ==================== UI HELPERS ====================
+function setSearching(active) {
+  const btn = document.getElementById('searchBtn');
+  const text = document.getElementById('searchBtnText');
+  const wrap = document.getElementById('progressWrap');
+  btn.disabled = active;
+  text.innerHTML = active ? '<span class="spinner"></span> 수집 중...' : '🔍 DEEP SEARCH';
+  wrap.classList.toggle('active', active);
+  if (!active) {
+    document.getElementById('progressFill').style.width = '100%';
+    document.getElementById('progressText').textContent = '완료!';
+    setTimeout(() => {
+      wrap.classList.remove('active');
+      document.getElementById('progressFill').style.width = '0%';
+    }, 1200);
+  }
+}
+
+function updateProgress(current, total, label) {
+  const pct = total > 0 ? Math.min((current / total) * 100, 99) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = label || `${current} / ${total}`;
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorBox');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+function clearResults() {
+  allVideos = [];
+  document.getElementById('resultsSection').style.display = 'none';
+  document.getElementById('emptyState').style.display = 'block';
+  document.getElementById('queryInput').value = '';
+  hideError();
+  showToast('초기화 완료');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ==================== UTILITIES ====================
+function fmtNum(n) {
+  if (n >= 100000000) return (n/100000000).toFixed(1) + '억';
+  if (n >= 10000) return Math.floor(n/10000) + '만';
+  if (n >= 1000) return (n/1000).toFixed(1) + 'k';
+  return n.toString();
+}
+
+function parseDuration(iso) {
+  if (!iso) return '';
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return '';
+  const h = parseInt(m[1]||0), min = parseInt(m[2]||0), s = parseInt(m[3]||0);
+  if (h > 0) return `${h}:${String(min).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${min}:${String(s).padStart(2,'0')}`;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
